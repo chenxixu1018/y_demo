@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>星光卡 - 偶像小卡收纳</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a0a1e 0%, #2d1b3d 50%, #1a0a1e 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #game-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 15px;
+        }
+
+        #header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+        }
+
+        #score-display {
+            background: linear-gradient(135deg, #ff69b4 0%, #c71585 100%);
+            padding: 8px 16px;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 4px 15px rgba(255, 105, 180, 0.4);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        #controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #c0c0c0 0%, #808080 100%);
+            border: none;
+            padding: 8px 14px;
+            border-radius: 15px;
+            color: #1a0a1e;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 12px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        #game-board {
+            flex: 1;
+            position: relative;
+            margin: 20px 0;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            border: 2px solid rgba(255, 105, 180, 0.3);
+            overflow: hidden;
+        }
+
+        .card {
+            position: absolute;
+            width: 70px;
+            height: 95px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+            border: 3px solid;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, transparent 50%, rgba(255, 255, 255, 0.1) 100%);
+            pointer-events: none;
+        }
+
+        .card:hover:not(.blocked) {
+            transform: scale(1.05) translateY(-5px);
+            box-shadow: 0 10px 30px rgba(255, 105, 180, 0.5);
+            z-index: 1000 !important;
+        }
+
+        .card.blocked {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .card-icon {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        .card-name {
+            font-size: 9px;
+            text-align: center;
+            padding: 0 5px;
+        }
+
+        .card-type {
+            font-size: 8px;
+            opacity: 0.8;
+            margin-top: 2px;
+        }
+
+        .card.selfie { background: linear-gradient(135deg, #ff69b4 0%, #ff1493 100%); border-color: #ffb6c1; }
+        .card.stage { background: linear-gradient(135deg, #9400d3 0%, #4b0082 100%); border-color: #da70d6; }
+        .card.tour { background: linear-gradient(135deg, #00bfff 0%, #1e90ff 100%); border-color: #87ceeb; }
+        .card.sign { background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%); border-color: #fffacd; }
+        .card.album { background: linear-gradient(135deg, #32cd32 0%, #228b22 100%); border-color: #98fb98; }
+
+        #storage-bar {
+            display: flex;
+            gap: 8px;
+            padding: 15px;
+            background: linear-gradient(135deg, rgba(30, 30, 40, 0.95) 0%, rgba(20, 20, 30, 0.95) 100%);
+            border-radius: 20px;
+            justify-content: center;
+            border: 2px solid rgba(255, 105, 180, 0.4);
+            box-shadow: 0 -5px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .slot {
+            width: 50px;
+            height: 70px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px dashed rgba(255, 105, 180, 0.4);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .slot.filled {
+            border-style: solid;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .slot .mini-card {
+            width: 44px;
+            height: 64px;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+            border: 2px solid;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-30px) scale(0.8); opacity: 0; }
+            to { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        .mini-card .card-icon { font-size: 20px; margin-bottom: 2px; }
+        .mini-card .card-name { font-size: 7px; }
+
+        .mini-card.selfie { background: linear-gradient(135deg, #ff69b4 0%, #ff1493 100%); border-color: #ffb6c1; }
+        .mini-card.stage { background: linear-gradient(135deg, #9400d3 0%, #4b0082 100%); border-color: #da70d6; }
+        .mini-card.tour { background: linear-gradient(135deg, #00bfff 0%, #1e90ff 100%); border-color: #87ceeb; }
+        .mini-card.sign { background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%); border-color: #fffacd; }
+        .mini-card.album { background: linear-gradient(135deg, #32cd32 0%, #228b22 100%); border-color: #98fb98; }
+
+        .sparkle {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            pointer-events: none;
+            animation: sparkle 0.6s ease-out forwards;
+        }
+
+        @keyframes sparkle {
+            0% { transform: scale(0) rotate(0deg); opacity: 1; }
+            50% { transform: scale(1.5) rotate(180deg); opacity: 1; }
+            100% { transform: scale(0) rotate(360deg); opacity: 0; }
+        }
+
+        #modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        #modal.show { display: flex; }
+
+        .modal-content {
+            background: linear-gradient(135deg, #2d1b3d 0%, #1a0a1e 100%);
+            padding: 40px;
+            border-radius: 30px;
+            text-align: center;
+            border: 3px solid #ff69b4;
+            box-shadow: 0 0 50px rgba(255, 105, 180, 0.5);
+            animation: popIn 0.5s ease;
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-content h2 {
+            color: #ff69b4;
+            font-size: 28px;
+            margin-bottom: 20px;
+        }
+
+        .modal-content p {
+            color: #c0c0c0;
+            margin-bottom: 25px;
+        }
+
+        .modal-content .btn {
+            font-size: 16px;
+            padding: 12px 30px;
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            pointer-events: none;
+            z-index: 3000;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <div id="header">
+            <div id="score-display">已收纳 <span id="collected">0</span> / <span id="total">0</span></div>
+        </div>
+        <div id="game-board"></div>
+        <div id="storage-bar"></div>
+    </div>
+    <div id="modal">
+        <div class="modal-content">
+            <h2 id="modal-title"></h2>
+            <p id="modal-text"></p>
+            <button class="btn" onclick="restart()">再来一局</button>
+        </div>
+    </div>
+
+    <script>
+        const CARD_TYPES = [
+            { id: 'selfie', name: '自拍卡', icon: 'S' },
+            { id: 'stage', name: '舞台卡', icon: 'P' },
+            { id: 'tour', name: '巡演卡', icon: 'T' },
+            { id: 'sign', name: '签名卡', icon: 'N' },
+            { id: 'album', name: '专辑卡', icon: 'A' }
+        ];
+
+        const IDOLS = ['Rosé', 'Jennie', 'Lisa', 'Jisoo'];
+
+        let cards = [];
+        let storage = [];
+        let collected = 0;
+        let totalCards = 0;
+        let cardIdCounter = 0;
+
+        function initGame() {
+            const gameBoard = document.getElementById('game-board');
+            gameBoard.innerHTML = '';
+            cards = [];
+            storage = [];
+            collected = 0;
+            history = [];
+            cardIdCounter = 0;
+
+            const cardSet = [];
+            IDOLS.forEach(idol => {
+                CARD_TYPES.forEach(type => {
+                    for (let i = 0; i < 2; i++) {
+                        cardSet.push({ idol, type: type.id, typeName: type.name, icon: type.icon });
+                    }
+                });
+            });
+
+            totalCards = cardSet.length;
+            document.getElementById('total').textContent = totalCards;
+            document.getElementById('collected').textContent = '0';
+
+            shuffleArray(cardSet);
+            setTimeout(() => {
+                createCards(cardSet);
+            }, 100);
+            updateStorageBar();
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function createCards(cardSet) {
+            const gameBoard = document.getElementById('game-board');
+            const boardRect = gameBoard.getBoundingClientRect();
+
+            cardSet.forEach((cardData, index) => {
+                const card = document.createElement('div');
+                card.className = `card ${cardData.type}`;
+                card.dataset.id = cardIdCounter++;
+                card.dataset.idol = cardData.idol;
+                card.dataset.type = cardData.type;
+
+                const cardWidth = 70;
+                const cardHeight = 95;
+                const padding = 25;
+                const maxX = boardRect.width - cardWidth - padding;
+                const maxY = boardRect.height - cardHeight - padding;
+                const x = Math.random() * maxX + padding;
+                const y = Math.random() * maxY + padding;
+
+                card.style.left = x + 'px';
+                card.style.top = y + 'px';
+                card.style.zIndex = index;
+
+                card.innerHTML = `
+                    <span class="card-icon">${cardData.icon}</span>
+                    <span class="card-name">${cardData.idol}</span>
+                    <span class="card-type">${cardData.typeName}</span>
+                `;
+
+                card.addEventListener('click', () => handleCardClick(card));
+                gameBoard.appendChild(card);
+
+                cards.push({
+                    element: card,
+                    id: card.dataset.id,
+                    idol: cardData.idol,
+                    type: cardData.type,
+                    x, y,
+                    zIndex: index
+                });
+            });
+
+            updateCardBlocking();
+        }
+
+        function updateCardBlocking() {
+            cards.forEach(card => {
+                const isBlocked = cards.some(other => {
+                    if (other.id === card.id) return false;
+                    if (other.zIndex <= card.zIndex) return false;
+                    return isOverlapping(card.element, other.element);
+                });
+                if (isBlocked) {
+                    card.element.classList.add('blocked');
+                } else {
+                    card.element.classList.remove('blocked');
+                }
+            });
+        }
+
+        function isOverlapping(el1, el2) {
+            const r1 = el1.getBoundingClientRect();
+            const r2 = el2.getBoundingClientRect();
+            const overlapX = !(r1.right < r2.left + 20 || r1.left > r2.right - 20);
+            const overlapY = !(r1.bottom < r2.top + 20 || r1.top > r2.bottom - 20);
+            return overlapX && overlapY;
+        }
+
+        function handleCardClick(cardEl) {
+            if (cardEl.classList.contains('blocked')) return;
+            if (storage.length >= 7) return;
+
+            const cardObj = cards.find(c => c.id === cardEl.dataset.id);
+            if (!cardObj) return;
+
+            cardEl.style.transition = 'all 0.3s ease-out';
+            cardEl.style.transform = 'scale(0.6)';
+            cardEl.style.opacity = '0';
+
+            setTimeout(() => {
+                storage.push({ idol: cardObj.idol, type: cardObj.type, icon: cardObj.element.querySelector('.card-icon').textContent, typeName: CARD_TYPES.find(t => t.id === cardObj.type).name });
+                cards = cards.filter(c => c.id !== cardObj.id);
+                cardEl.remove();
+                updateStorageBar();
+                updateCardBlocking();
+                checkMatch();
+                checkGameEnd();
+            }, 300);
+        }
+
+        function updateStorageBar() {
+            const storageBar = document.getElementById('storage-bar');
+            storageBar.innerHTML = '';
+            for (let i = 0; i < 7; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'slot';
+                if (storage[i]) {
+                    slot.classList.add('filled');
+                    const miniCard = document.createElement('div');
+                    miniCard.className = `mini-card ${storage[i].type}`;
+                    miniCard.innerHTML = `
+                        <span class="card-icon">${storage[i].icon}</span>
+                        <span class="card-name">${storage[i].idol}</span>
+                    `;
+                    slot.appendChild(miniCard);
+                }
+                storageBar.appendChild(slot);
+            }
+        }
+
+        function checkMatch() {
+            const idolCount = {};
+            const typeCount = {};
+            storage.forEach((card, index) => {
+                if (!idolCount[card.idol]) idolCount[card.idol] = [];
+                idolCount[card.idol].push(index);
+                if (!typeCount[card.type]) typeCount[card.type] = [];
+                typeCount[card.type].push(index);
+            });
+
+            let matchIndices = [];
+            for (const idol in idolCount) {
+                if (idolCount[idol].length >= 3) {
+                    matchIndices = idolCount[idol].slice(0, 3);
+                    break;
+                }
+            }
+            if (matchIndices.length === 0) {
+                for (const type in typeCount) {
+                    if (typeCount[type].length >= 3) {
+                        matchIndices = typeCount[type].slice(0, 3);
+                        break;
+                    }
+                }
+            }
+
+            if (matchIndices.length > 0) {
+                const slots = document.querySelectorAll('.slot.filled');
+                matchIndices.forEach(idx => {
+                    if (slots[idx]) {
+                        createSparkles(slots[idx]);
+                    }
+                });
+
+                setTimeout(() => {
+                    const deleteSet = new Set(matchIndices);
+                    storage = storage.filter((_, index) => !deleteSet.has(index));
+                    collected += matchIndices.length;
+                    document.getElementById('collected').textContent = collected;
+                    updateStorageBar();
+                    checkMatch();
+                    checkGameEnd();
+                }, 300);
+            }
+        }
+
+        function createSparkles(element) {
+            const rect = element.getBoundingClientRect();
+            for (let i = 0; i < 8; i++) {
+                const sparkle = document.createElement('div');
+                sparkle.className = 'sparkle';
+                sparkle.innerHTML = '✨';
+                sparkle.style.left = (rect.left + rect.width / 2 + (Math.random() - 0.5) * 40) + 'px';
+                sparkle.style.top = (rect.top + rect.height / 2 + (Math.random() - 0.5) * 40) + 'px';
+                sparkle.style.fontSize = '24px';
+                document.body.appendChild(sparkle);
+                setTimeout(() => sparkle.remove(), 600);
+            }
+        }
+
+        function checkGameEnd() {
+            if (storage.length >= 7) {
+                const idolCount = {};
+                const typeCount = {};
+                storage.forEach(card => {
+                    if (!idolCount[card.idol]) idolCount[card.idol] = 0;
+                    idolCount[card.idol]++;
+                    if (!typeCount[card.type]) typeCount[card.type] = 0;
+                    typeCount[card.type]++;
+                });
+
+                const hasMatch = Object.values(idolCount).some(count => count >= 3) || 
+                               Object.values(typeCount).some(count => count >= 3);
+                
+                if (!hasMatch) {
+                    showModal('游戏失败', '收纳栏满了，再接再厉！');
+                }
+            } else if (cards.length === 0 && storage.length === 0) {
+                showModal('Rosé Collection Complete', '恭喜你完成了所有小卡收纳！');
+                createConfetti();
+            }
+        }
+
+        function showModal(title, text) {
+            const modal = document.getElementById('modal');
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-text').textContent = text;
+            modal.classList.add('show');
+        }
+
+        function restart() {
+            document.getElementById('modal').classList.remove('show');
+            initGame();
+        }
+
+        function createConfetti() {
+            const colors = ['#ff69b4', '#ffd700', '#c0c0c0', '#ff1493', '#00bfff'];
+            for (let i = 0; i < 100; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + 'vw';
+                    confetti.style.top = '-10px';
+                    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                    document.body.appendChild(confetti);
+                    const duration = Math.random() * 3 + 2;
+                    confetti.animate([
+                        { transform: 'translateY(0) rotate(0deg)', opacity: 1 },
+                        { transform: `translateY(100vh) rotate(${Math.random() * 720}deg)`, opacity: 0 }
+                    ], {
+                        duration: duration * 1000,
+                        easing: 'ease-in'
+                    });
+                    setTimeout(() => confetti.remove(), duration * 1000);
+                }, i * 30);
+            }
+        }
+
+        window.onload = () => {
+            initGame();
+        };
+
+        window.onresize = () => {
+            updateCardBlocking();
+        };
+    </script>
+</body>
+</html>
